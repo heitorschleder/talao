@@ -1,6 +1,7 @@
 package dev.talao.invoice;
 
 import dev.talao.fiscal.Uf;
+import dev.talao.validation.CleanText;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -22,16 +23,16 @@ public record IssueInvoiceRequest(
         @NotEmpty @Size(max = 99) List<@Valid @NotNull Item> items) {
 
     public record Recipient(
-            @NotBlank @Size(max = 18) String taxId,
-            @NotBlank @Size(max = 60) String name,
+            @CleanText @NotBlank @Size(max = 18) String taxId,
+            @CleanText @NotBlank @Size(max = 60) String name,
             @NotNull Uf uf) {
     }
 
     public record Item(
-            @NotBlank @Size(max = 60) String sku,
-            @NotBlank @Size(max = 120) String description,
-            @NotBlank @Size(max = 8) String ncm,
-            @NotBlank @Size(max = 4) String cfop,
+            @CleanText @NotBlank @Size(max = 60) String sku,
+            @CleanText @NotBlank @Size(max = 120) String description,
+            @CleanText @NotBlank @Size(max = 8) String ncm,
+            @CleanText @NotBlank @Size(max = 4) String cfop,
             long quantity,
             long unitPriceCents,
             long discountCents) {

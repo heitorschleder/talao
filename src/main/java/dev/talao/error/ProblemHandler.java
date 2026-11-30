@@ -1,6 +1,11 @@
 package dev.talao.error;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import java.net.URI;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
@@ -54,7 +59,56 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         return ResponseEntity.unprocessableEntity()
-                .body(problem(HttpStatus.UNPROCESSABLE_ENTITY, "validation", "request body is not valid JSON for this endpoint"));
+                .body(problem(HttpStatus.UNPROCESSABLE_ENTITY, "validation", bindingDetail(e.getCause())));
+    }
+
+    /** Names the field and what it should hold, e.g. "items[0].discountCents is required (whole number)". */
+    static String bindingDetail(Throwable cause) {
+        if (!(cause instanceof MismatchedInputException mismatch) || mismatch.getPath().isEmpty()) {
+            return "request body is not valid JSON";
+        }
+        String path = path(mismatch.getPath());
+        Class<?> target = mismatch.getTargetType();
+        if (target != null && target.isEnum()) {
+            String allowed = Arrays.stream(target.getEnumConstants()).map(Object::toString).collect(Collectors.joining(", "));
+            return path + " must be one of " + allowed;
+        }
+        String expected = describe(target);
+        if (mismatch.getOriginalMessage().startsWith("Cannot map `null`")) {
+            return path + " is required (" + expected + ")";
+        }
+        return path + " must be " + expected;
+    }
+
+    private static String path(List<JsonMappingException.Reference> references) {
+        StringBuilder path = new StringBuilder();
+        for (JsonMappingException.Reference reference : references) {
+            if (reference.getFieldName() != null) {
+                path.append(path.isEmpty() ? "" : ".").append(reference.getFieldName());
+            } else if (reference.getIndex() >= 0) {
+                path.append('[').append(reference.getIndex()).append(']');
+            }
+        }
+        return path.toString();
+    }
+
+    private static String describe(Class<?> target) {
+        if (target == null) {
+            return "a different type";
+        }
+        if (target == long.class || target == Long.class || target == int.class || target == Integer.class) {
+            return "a whole number";
+        }
+        if (target == UUID.class) {
+            return "a UUID";
+        }
+        if (target == String.class) {
+            return "a string";
+        }
+        if (List.class.isAssignableFrom(target)) {
+            return "an array";
+        }
+        return "an object";
     }
 
     @Override

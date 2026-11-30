@@ -124,14 +124,16 @@ Stop with `docker compose down` (add `-v` to drop the database).
 |---|---|
 | `POST /issuers` | `201` issuer. Body: `cnpj`, `legalName`, `stateRegistration`, `uf`, `regime` (`SIMPLES_NACIONAL` or `LUCRO_REAL`) |
 | `GET /issuers/{id}` | `200` issuer |
-| `POST /invoices` | `201` new invoice (authorized or rejected), `200` replay of the same `Idempotency-Key` |
+| `POST /invoices` | `201` new invoice (authorized or rejected), `200` replay of the same `Idempotency-Key` for the same issuer. Body: `issuerId`, `series` (1–999), `recipient` {`taxId`, `name`, `uf`}, `items` (1–99) of {`sku`, `description`, `ncm`, `cfop`, `quantity`, `unitPriceCents`, `discountCents`}, all required |
 | `GET /invoices/{id}` | `200` invoice |
 | `GET /invoices/{id}/xml` | `200 application/xml` |
 | `GET /invoices?issuerId=&status=&page=&size=` | `200` `{items, page, size, total}`, newest first, `size` up to 100 |
 | `POST /invoices/{id}/cancellation` | `200` cancelled invoice. Body: `reason`, 15 to 255 characters |
 
 Money is always integer cents (`unitPriceCents: 19.9` is a 422). Rates are basis points
-(`1800` = 18%).
+(`1800` = 18%). Text fields must have visible characters and no control characters other than tab
+and line breaks, because they end up in the XML. A field that does not bind is named in the
+error, e.g. `items[0].discountCents is required (a whole number)`.
 
 ### Errors
 
@@ -142,9 +144,9 @@ Errors are `application/problem+json` with `type` `https://talao.dev/problems/<s
 | 400 | `validation` | `Idempotency-Key` missing, blank or over 64 characters |
 | 404 | `issuer-not-found`, `invoice-not-found` | Unknown id |
 | 409 | `duplicate-issuer` | CNPJ already registered |
-| 409 | `idempotency-conflict` | Key reused with a different body |
+| 409 | `idempotency-conflict` | Key reused for the same issuer with a different body (keys are scoped per issuer) |
 | 409 | `invoice-not-cancellable` | Invoice is `REJECTED` or already `CANCELLED` |
-| 422 | `validation` | Missing fields, invalid issuer CNPJ, impossible quantity, price or discount, value overflow |
+| 422 | `validation` | Missing or mistyped fields, control characters in text, invalid issuer CNPJ, impossible quantity, price or discount, value overflow |
 | 422 | `cancellation-window-closed` | More than 24 hours since authorization |
 
 ### Sandbox authority rejections

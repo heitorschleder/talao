@@ -22,7 +22,10 @@ recipients, but an issuer must have a numeric CNPJ: carrying letters in the key 
 check digit is computed, and the sandbox does not model that layout yet. Refusing at issuer
 registration is clearer than issuing keys nobody else would accept.
 
-**XML.** Written with the JDK's StAX `XMLStreamWriter`, which escapes text and attributes. No
+**XML.** Written with the JDK's StAX `XMLStreamWriter`, which escapes `<`, `&` and quotes but
+does not reject characters XML 1.0 forbids (control characters, unpaired surrogates). The
+`@CleanText` constraint on every free-text request field rejects those with a 422 before the
+invoice is numbered, so a stored document is always well-formed. No
 string concatenation of XML, no extra library. Amounts are formatted from cents with integer
 division (`5970 → "59.70"`). The SHA-256 of the stored XML is kept in `xml_sha256`, so a later
 change to the stored document would be detectable.
