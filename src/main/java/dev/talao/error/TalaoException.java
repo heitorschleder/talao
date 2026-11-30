@@ -34,4 +34,18 @@ public class TalaoException extends RuntimeException {
     public static TalaoException duplicateIssuer(String formattedCnpj) {
         return new TalaoException("duplicate-issuer", HttpStatus.CONFLICT, "an issuer with CNPJ " + formattedCnpj + " already exists");
     }
+
+    public static TalaoException invoiceNotFound(UUID id) {
+        return new TalaoException("invoice-not-found", HttpStatus.NOT_FOUND, "invoice " + id + " does not exist");
+    }
+
+    public static TalaoException idempotencyConflict(String key) {
+        return new TalaoException("idempotency-conflict", HttpStatus.CONFLICT,
+                "Idempotency-Key " + key + " was already used with a different request");
+    }
+
+    public static TalaoException invalidIdempotencyKey(int maxLength) {
+        return new TalaoException("validation", HttpStatus.BAD_REQUEST,
+                "Idempotency-Key must be 1 to " + maxLength + " non-blank characters");
+    }
 }
