@@ -1,6 +1,7 @@
 package dev.talao.invoice;
 
 import dev.talao.fiscal.TaxId;
+import dev.talao.fiscal.Uf;
 import dev.talao.invoice.IssueInvoiceRequest.Item;
 import dev.talao.issuer.Issuer;
 import java.time.Clock;
@@ -39,13 +40,13 @@ public class SandboxAuthority {
     }
 
     public Decision decide(Issuer issuer, IssueInvoiceRequest request) {
-        return rejection(issuer, request).<Decision>map(r -> r).orElseGet(() -> new Decision.Authorized(protocol(issuer)));
+        return rejection(issuer, request).<Decision>map(r -> r).orElseGet(() -> new Decision.Authorized(protocol(issuer.uf())));
     }
 
     /** Protocol: 1, the issuer's UF code, two-digit year, then a 10-digit sequence (15 digits). */
-    String protocol(Issuer issuer) {
+    String protocol(Uf issuerUf) {
         int year = LocalDate.now(clock.withZone(InvoiceXml.ZONE)).getYear() % 100;
-        return "1%02d%02d%010d".formatted(issuer.uf().ibgeCode(), year, protocolSequence.getAsLong());
+        return "1%02d%02d%010d".formatted(issuerUf.ibgeCode(), year, protocolSequence.getAsLong());
     }
 
     private static Optional<Decision.Rejected> rejection(Issuer issuer, IssueInvoiceRequest request) {

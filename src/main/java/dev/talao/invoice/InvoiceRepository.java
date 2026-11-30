@@ -110,6 +110,34 @@ class InvoiceRepository {
         }
     }
 
+    /** The facts cancellation needs, with the invoice row locked until the transaction ends. */
+    record CancellationTarget(InvoiceStatus status, Instant authorizedAt, Uf issuerUf) {
+    }
+
+    Optional<CancellationTarget> lockForCancellation(UUID id) {
+        return jdbc.sql("""
+                SELECT i.status, i.authorized_at, s.uf FROM invoices i JOIN issuers s ON s.id = i.issuer_id
+                WHERE i.id = :id FOR UPDATE OF i
+                """)
+                .param("id", id)
+                .query((rs, row) -> new CancellationTarget(InvoiceStatus.valueOf(rs.getString("status")),
+                        instant(rs, "authorized_at"), Uf.valueOf(rs.getString("uf"))))
+                .optional();
+    }
+
+    void markCancelled(UUID id, Instant at, String reason, String protocol) {
+        jdbc.sql("""
+                UPDATE invoices SET status = 'CANCELLED', cancelled_at = :at, cancellation_reason = :reason,
+                    cancellation_protocol = :protocol
+                WHERE id = :id AND status = 'AUTHORIZED'
+                """)
+                .param("id", id)
+                .param("at", Timestamp.from(at))
+                .param("reason", reason)
+                .param("protocol", protocol)
+                .update();
+    }
+
     Optional<InvoiceView> find(UUID id) {
         return jdbc.sql(SELECT_VIEW + " WHERE i.id = :id")
                 .param("id", id)

@@ -48,4 +48,14 @@ public class TalaoException extends RuntimeException {
         return new TalaoException("validation", HttpStatus.BAD_REQUEST,
                 "Idempotency-Key must be 1 to " + maxLength + " non-blank characters");
     }
+
+    public static TalaoException invoiceNotCancellable(UUID id, String status) {
+        return new TalaoException("invoice-not-cancellable", HttpStatus.CONFLICT,
+                "invoice " + id + " is " + status + "; only AUTHORIZED invoices can be cancelled");
+    }
+
+    public static TalaoException cancellationWindowClosed(UUID id) {
+        return new TalaoException("cancellation-window-closed", HttpStatus.UNPROCESSABLE_ENTITY,
+                "invoice " + id + " was authorized more than 24 hours ago and can no longer be cancelled");
+    }
 }
