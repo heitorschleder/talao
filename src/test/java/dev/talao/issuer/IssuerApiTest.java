@@ -103,4 +103,36 @@ class IssuerApiTest extends PostgresTestBase {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().get("legalName").asText()).contains("sample data");
     }
+
+    @Test
+    void findsAnIssuerByItsCnpjFormattedOrNot() {
+        String cnpj = TestData.cnpj();
+        String id = http.postForEntity("/issuers", body(cnpj), JsonNode.class).getBody().get("id").asText();
+        String formatted = cnpj.substring(0, 2) + "." + cnpj.substring(2, 5) + "." + cnpj.substring(5, 8) + "/"
+                + cnpj.substring(8, 12) + "-" + cnpj.substring(12);
+
+        ResponseEntity<JsonNode> byDigits = http.getForEntity("/issuers?cnpj={c}", JsonNode.class, cnpj);
+        ResponseEntity<JsonNode> byFormatted = http.getForEntity("/issuers?cnpj={c}", JsonNode.class, formatted);
+
+        assertThat(byDigits.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(byDigits.getBody().get("id").asText()).isEqualTo(id);
+        assertThat(byFormatted.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(byFormatted.getBody().get("id").asText()).isEqualTo(id);
+    }
+
+    @Test
+    void unknownCnpjIs404WithIssuerNotFound() {
+        ResponseEntity<JsonNode> response = http.getForEntity("/issuers?cnpj={c}", JsonNode.class, TestData.cnpj());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().get("type").asText()).isEqualTo("https://talao.dev/problems/issuer-not-found");
+    }
+
+    @Test
+    void lookupWithAnInvalidCnpjIs422() {
+        ResponseEntity<JsonNode> response = http.getForEntity("/issuers?cnpj={c}", JsonNode.class, "11222333000182");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(response.getBody().get("detail").asText()).contains("cnpj");
+    }
 }
