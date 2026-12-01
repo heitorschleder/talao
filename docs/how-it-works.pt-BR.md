@@ -76,6 +76,14 @@ der 10 ou 11 vira 0. O cNF é aleatório (`SecureRandom`) e diferente do número
 CNPJ alfanumérico (a partir de 2026) é aceito para destinatário, mas emitente precisa de CNPJ
 numérico, porque o módulo só monta a chave numérica.
 
+## Achar um emitente pelo CNPJ
+
+O CNPJ é único na tabela de emitentes, então um segundo `POST /issuers` com o mesmo CNPJ dá `409`
+sem devolver o id. Um cliente que guarda o id do lado dele (a Balaio guarda um por vendedor) pode
+perder esse id, por exemplo se o banco dele for recriado. `GET /issuers?cnpj=` resolve: aceita o
+CNPJ com ou sem máscara e devolve o emitente, ou `404`. O fluxo do cliente fica "cria; se der 409,
+procura".
+
 ## Cancelamento
 
 Só nota `AUTHORIZED`, até 24 horas depois da autorização (exatamente 24 h ainda pode; 24 h e 1 s

@@ -28,6 +28,13 @@ public class IssuerRepository {
                 .optional();
     }
 
+    public Optional<Issuer> findByCnpj(TaxId cnpj) {
+        return jdbc.sql("SELECT id, cnpj, legal_name, state_registration, uf, regime FROM issuers WHERE cnpj = :cnpj")
+                .param("cnpj", cnpj.value())
+                .query(IssuerRepository::map)
+                .optional();
+    }
+
     /** @throws TalaoException duplicate-issuer when the CNPJ is already registered */
     public Issuer insert(TaxId cnpj, String legalName, String stateRegistration, Uf uf, TaxRegime regime) {
         Issuer issuer = new Issuer(UUID.randomUUID(), cnpj, legalName, stateRegistration, uf, regime);

@@ -20,6 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait
-      - run: curl -fsS 127.0.0.1:8420/actuator/health
+      - run: curl -fsS 127.0.0.1:8430/actuator/health
       - if: always()
         run: docker compose down -v

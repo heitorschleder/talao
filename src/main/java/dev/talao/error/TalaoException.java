@@ -31,6 +31,10 @@ public class TalaoException extends RuntimeException {
         return new TalaoException("issuer-not-found", HttpStatus.NOT_FOUND, "issuer " + id + " does not exist");
     }
 
+    public static TalaoException issuerNotFound(String formattedCnpj) {
+        return new TalaoException("issuer-not-found", HttpStatus.NOT_FOUND, "no issuer with CNPJ " + formattedCnpj);
+    }
+
     public static TalaoException duplicateIssuer(String formattedCnpj) {
         return new TalaoException("duplicate-issuer", HttpStatus.CONFLICT, "an issuer with CNPJ " + formattedCnpj + " already exists");
     }

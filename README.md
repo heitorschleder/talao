@@ -49,7 +49,8 @@ Needs Docker.
 docker compose up -d --build --wait
 ```
 
-The API is on `http://127.0.0.1:8420` (change it with `TALAO_PORT`). There is no authentication,
+The API is on `http://127.0.0.1:8430` (change it with `TALAO_PORT`; 8420–8423 belong to Balaio, which
+issues its orders' invoices here). There is no authentication,
 so the port is bound to localhost only. Compose seeds one issuer, `Oficina Exemplo Ltda (sample
 data)`, CNPJ `11.222.333/0001-81`, in São Paulo, under the regular regime (Lucro Real). It is not a
 real company.
@@ -59,7 +60,7 @@ real company.
 Issue an invoice from São Paulo to a customer in Rio de Janeiro (CFOP 6102, interstate sale):
 
 ```bash
-curl -s -X POST http://127.0.0.1:8420/invoices \
+curl -s -X POST http://127.0.0.1:8430/invoices \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: order-1001' \
   -d '{
     "issuerId": "00000000-0000-0000-0000-00000000a001",
@@ -100,15 +101,15 @@ invoice. Nothing new is numbered.
 Read it back, get the XML, list the issuer's invoices:
 
 ```bash
-curl -s http://127.0.0.1:8420/invoices/<id>
-curl -s http://127.0.0.1:8420/invoices/<id>/xml
-curl -s 'http://127.0.0.1:8420/invoices?issuerId=00000000-0000-0000-0000-00000000a001&status=AUTHORIZED&page=0&size=20'
+curl -s http://127.0.0.1:8430/invoices/<id>
+curl -s http://127.0.0.1:8430/invoices/<id>/xml
+curl -s 'http://127.0.0.1:8430/invoices?issuerId=00000000-0000-0000-0000-00000000a001&status=AUTHORIZED&page=0&size=20'
 ```
 
 Cancel it (allowed for 24 hours after authorization):
 
 ```bash
-curl -s -X POST http://127.0.0.1:8420/invoices/<id>/cancellation \
+curl -s -X POST http://127.0.0.1:8430/invoices/<id>/cancellation \
   -H 'Content-Type: application/json' -d '{"reason": "Pedido cancelado pelo cliente"}'
 ```
 
@@ -124,6 +125,7 @@ Stop with `docker compose down` (add `-v` to drop the database).
 |---|---|
 | `POST /issuers` | `201` issuer. Body: `cnpj`, `legalName`, `stateRegistration`, `uf`, `regime` (`SIMPLES_NACIONAL` or `LUCRO_REAL`) |
 | `GET /issuers/{id}` | `200` issuer |
+| `GET /issuers?cnpj=` | `200` the issuer with that CNPJ (formatted or digits only), `404` when none. A client whose `POST /issuers` got `409` finds the existing issuer this way |
 | `POST /invoices` | `201` new invoice (authorized or rejected), `200` replay of the same `Idempotency-Key` for the same issuer. Body: `issuerId`, `series` (1–999), `recipient` {`taxId`, `name`, `uf`}, `items` (1–99) of {`sku`, `description`, `ncm`, `cfop`, `quantity`, `unitPriceCents`, `discountCents`}, all required |
 | `GET /invoices/{id}` | `200` invoice |
 | `GET /invoices/{id}/xml` | `200 application/xml` |

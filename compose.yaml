@@ -25,7 +25,7 @@ services:
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/seed
     # No authentication: the port is reachable from this machine only.
     ports:
-      - "127.0.0.1:${TALAO_PORT:-8420}:8080"
+      - "127.0.0.1:${TALAO_PORT:-8430}:8080"
     depends_on:
       postgres:
         condition: service_healthy
