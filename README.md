@@ -55,6 +55,9 @@ so the port is bound to localhost only. Compose seeds one issuer, `Oficina Exemp
 data)`, CNPJ `11.222.333/0001-81`, in São Paulo, under the regular regime (Lucro Real). It is not a
 real company.
 
+The service has a 512 MB memory limit and sizes its heap from it (`-XX:MaxRAMPercentage=60`); with
+Postgres the stack uses about 0.3 GB.
+
 ### Walkthrough
 
 Issue an invoice from São Paulo to a customer in Rio de Janeiro (CFOP 6102, interstate sale):
