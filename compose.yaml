@@ -2,6 +2,7 @@ name: talao
 
 services:
   postgres:
+    mem_limit: 256m
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: talao
@@ -16,8 +17,10 @@ services:
       retries: 30
 
   talao:
+    mem_limit: 512m
     build: .
     environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
       TALAO_DB_URL: jdbc:postgresql://postgres:5432/talao
       TALAO_DB_USER: talao
       TALAO_DB_PASSWORD: talao
